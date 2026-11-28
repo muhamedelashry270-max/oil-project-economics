@@ -19,3 +19,6 @@ td input{width:90px;text-align:right;padding:2px 5px}
 .chart{position:relative}.chart svg{width:100%;height:auto;display:block}
 .tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--bd);border-radius:5px;padding:5px 8px;font-size:12px;display:none;box-shadow:0 2px 6px #0003}
 .ax{stroke:var(--mu)}.gl{stroke:var(--gr)}.tk{fill:var(--mu);font-size:11px}.lg{fill:var(--tx);font-size:12px}
+.paste{margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.inl{flex-direction:row;align-items:center;gap:6px;font-weight:400}.inl input{width:70px}
+button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac)}textarea{width:100%;font:inherit;color:var(--tx);background:var(--in);border:1px dashed var(--bd);border-radius:5px;padding:6px}
