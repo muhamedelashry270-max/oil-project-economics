@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oil &amp; Gas Project Economic Calculator</title><link rel="stylesheet" href="style.css"></head>
+<body><header><h1>Oil &amp; Gas Project Economic Calculator</h1>
+<button id="reset">Reset to workbook values</button></header>
+<main>
+<section><h2>Inputs</h2><div id="inputs" class="grid"></div>
+<p class="note">Oil/condensate rates (bbl/d) and extra CAPEX (K$) are edited directly in the monthly table below.</p></section>
+<section><h2>Results</h2><div id="kpis" class="grid kpis"></div></section>
+<section><h2>Plotted Forecast</h2><div class="chart" id="c1"></div></section>
+<section><h2>Cash Flow</h2><div class="chart" id="c2"></div></section>
+<section><h2>Annual averages &amp; reserves</h2><div class="scroll"><table id="annual"></table></div></section>
+<section><h2>Monthly forecast &amp; cash flow</h2><div class="scroll tall"><table id="monthly"></table></div></section>
+</main><script src="app.js"></script></body></html>
