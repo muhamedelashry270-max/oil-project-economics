@@ -16,15 +16,21 @@ function calc(s){
     yr.push({Y,T,U,V,W:V*T,X:V*U});
   }
   const oil=yr.reduce((a,r)=>a+r.W,0)/1e6,gas=yr.reduce((a,r)=>a+r.X,0)/1000,boe=oil*1e6+gas*1000*s.boe,last=rows[N-1];
+  const npv=r=>rows.reduce((a,q,i)=>a+(q.K-(i?0:s.capex))/Math.pow(1+r,(q.date-d0)/864e5/365),0);
+  let irr=null,lo=-0.99,hi=100;
+  if(npv(lo)*npv(hi)<0){for(let k=0;k<100;k++){const mid=(lo+hi)/2;if(npv(lo)*npv(mid)<=0)hi=mid;else lo=mid}irr=(lo+hi)/2}
+  const pback=k=>{const i=rows.findIndex(q=>q[k]>=0);if(i<0)return null;if(!i)return{m:0,date:rows[0].date};
+    const p=rows[i-1][k],c=rows[i][k],f=-p/(c-p);return{m:i-1+f,date:rows[i-1].date+f*(rows[i].date-rows[i-1].date)}};
   const div=(a,b)=>b?a/b:null;
-  return{rows,yr,res:{oil,gas,boe,udcBoe:div(s.capex*1000,boe),udcBbl:div(s.capex*1000/1e6,oil),udcMscf:div(s.capex*1000/1e6,gas),pu:last.L/1000,pd:last.M/1000}};
+  return{rows,yr,res:{oil,gas,boe,udcBoe:div(s.capex*1000,boe),udcBbl:div(s.capex*1000/1e6,oil),udcMscf:div(s.capex*1000/1e6,gas),pu:last.L/1000,pd:last.M/1000,irr,pb:pback('L'),pbd:pback('M')}};
 }
-if(typeof module!=='undefined')module.exports={calc,DEF};
+const parse=t=>t.split(/\r?\n/).map(l=>parseFloat(l.split(/[\t;]+/).pop().replace(/[,\s]/g,''))).filter(v=>!isNaN(v));
+if(typeof module!=='undefined')module.exports={calc,DEF,parse};
 const $=id=>document.getElementById(id);
 const fmt=(v,d=0)=>v==null||!isFinite(v)?'—':v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const mon=t=>new Date(t).toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});
 const COLS=[['Date',''],['DOM','days'],['Oil/cond. rate','bbl/d'],['Gas rate','MMscf/d'],['Oil volume','bbl'],['Gas volume','MMscf'],['Oil value','$'],['Gas value','$'],['Extra CAPEX','K$'],['OPEX','$'],['Net value','K$'],['Cum. undiscounted','K$'],['Cum. discounted','K$']];
-let cells=[];
+let cells=[],last;
 function init(){
   s=JSON.parse(JSON.stringify(DEF));
   $('inputs').innerHTML=INP.map(([k,l,u,st])=>`<label>${l}<span>${u||'month &amp; year'}</span><input id="in_${k}" data-k="${k}" type="${k=='start'?'month':'number'}" step="${st}" value="${s[k]}"></label>`).join('');
@@ -33,16 +39,24 @@ function init(){
   cells=[...$('monthly').tBodies[0].rows].map(r=>[...r.cells]);update();
 }
 function update(){
-  const {rows,yr,res}=calc(s);
+  last=calc(s);const {rows,yr,res}=last;
   rows.forEach((r,i)=>{const v=[mon(r.date),r.B,null,fmt(r.D,3),fmt(r.E,0),fmt(r.F,2),fmt(r.G,0),fmt(r.H,0),null,fmt(r.J,0),fmt(r.K,1),fmt(r.L,1),fmt(r.M,1)];
     v.forEach((x,j)=>{if(x!==null)cells[i][j].textContent=x});});
-  const k=[['Oil reserve',fmt(res.oil,4),'MMstb'],['Gas reserve',fmt(res.gas,4),'Bscf'],['Total',fmt(res.boe,0),'BOE'],['Unit dev. cost',fmt(res.udcBoe,2),'$/BOE'],['Unit dev. cost',fmt(res.udcBbl,2),'$/bbl'],['Unit dev. cost',fmt(res.udcMscf,2),'$/Mscf'],['Undiscounted profit',fmt(res.pu,3),'MM$'],['Discounted profit',fmt(res.pd,3),'MM$']];
+  const k=[['Oil reserve',fmt(res.oil,4),'MMstb'],['Gas reserve',fmt(res.gas,4),'Bscf'],['Total',fmt(res.boe,0),'BOE'],['Unit dev. cost',fmt(res.udcBoe,2),'$/BOE'],['Unit dev. cost',fmt(res.udcBbl,2),'$/bbl'],['Unit dev. cost',fmt(res.udcMscf,2),'$/Mscf'],['Undiscounted profit',fmt(res.pu,3),'MM$'],['Discounted profit',fmt(res.pd,3),'MM$'],['IRR',res.irr==null?'—':fmt(res.irr*100,1),'% per year'],
+    ['Payback',res.pb?fmt(res.pb.m,1):'—',res.pb?'months · '+mon(res.pb.date):'not reached'],['Discounted payback',res.pbd?fmt(res.pbd.m,1):'—',res.pbd?'months · '+mon(res.pbd.date):'not reached']];
   $('kpis').innerHTML=k.map(a=>`<div class="kpi"><span>${a[0]}</span><b>${a[1]}</b><span>${a[2]}</span></div>`).join('');
   $('annual').innerHTML='<thead><tr><th>Year</th><th>Avg oil rate<small>bbl/d</small></th><th>Avg gas rate<small>MMscf/d</small></th><th>Days</th><th>Oil<small>bbl</small></th><th>Gas<small>MMscf</small></th></tr></thead><tbody>'+
     yr.map(r=>`<tr><td>${r.Y}</td><td>${fmt(r.T,2)}</td><td>${fmt(r.U,3)}</td><td>${r.V}</td><td>${fmt(r.W,0)}</td><td>${fmt(r.X,2)}</td></tr>`).join('')+'</tbody>';
   const x=rows.map(r=>r.date);
   chart($('c1'),[{n:'Oil/cond. rate (bbl/d)',x,y:rows.map(r=>r.C),c:'#d92d20',a:0},{n:'Gas rate (MMscf/d)',x,y:rows.map(r=>r.D),c:'#12a150',a:1}],['Oil/cond. rate, bbl/d','Gas rate, MMscf/d']);
   chart($('c2'),[{n:'Undiscounted total value (K$)',x,y:rows.map(r=>r.L),c:'#2e6fd8',a:0},{n:'Discounted total value (K$)',x,y:rows.map(r=>r.M),c:'#f08c00',a:0}],['Profit, K$']);
+}
+function dl(name,head,body){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[head,...body].map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download=name;a.click()}
+function applyPaste(t,at,all){
+  const v=parse(t),msg=$('pasteMsg');if(!v.length){msg.textContent='No numeric values found in the pasted text.';return}
+  if(all)s.rates=Array(N).fill(0);let n=0;v.forEach((x,k)=>{if(at-1+k<N){s.rates[at-1+k]=x;n++}});
+  document.querySelectorAll('[data-r]').forEach(e=>e.value=s.rates[e.dataset.r]||'');
+  msg.textContent=`Applied ${n} values to months ${at}–${at+n-1}`+(n<v.length?` (${v.length-n} extra values beyond month ${N} ignored)`:'')+(all?'; all other months set to 0.':'.');update();
 }
 function nice(lo,hi){lo=Math.min(lo,0);hi=Math.max(hi,lo+1e-9);const raw=(hi-lo)/5,p=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,2.5,5,10].map(m=>m*p).find(v=>v>=raw),a=Math.floor(lo/st)*st,b=Math.ceil(hi/st)*st,t=[];
   for(let v=a;v<=b+st/2;v+=st)t.push(+v.toFixed(10));return{lo:a,hi:b,t};}
@@ -73,5 +87,12 @@ if(typeof document!=='undefined'){
     if(t.dataset.k){s[t.dataset.k]=t.dataset.k=='start'?(t.value||DEF.start):(parseFloat(t.value)||0)}
     else if(t.dataset.r!==undefined)s.rates[t.dataset.r]=parseFloat(t.value)||0;
     else if(t.dataset.e!==undefined)s.extra[t.dataset.e]=parseFloat(t.value)||0;else return;update()});
-  $('reset').onclick=init;init();
+  document.addEventListener('paste',e=>{const t=e.target;if(t.dataset.r===undefined)return;
+    const x=e.clipboardData.getData('text');if(parse(x).length>1){e.preventDefault();applyPaste(x,+t.dataset.r+1,false)}});
+  $('pasteBox').addEventListener('paste',e=>{e.preventDefault();applyPaste(e.clipboardData.getData('text'),+$('pasteAt').value||1,true)});
+  $('pasteBtn').onclick=()=>navigator.clipboard.readText().then(x=>applyPaste(x,+$('pasteAt').value||1,true)).catch(()=>{$('pasteMsg').textContent='Browser blocked clipboard access. Click the box below and press Ctrl+V (Cmd+V) instead.';$('pasteBox').focus()});
+  $('clearRates').onclick=()=>{s.rates=Array(N).fill(0);document.querySelectorAll('[data-r]').forEach(e=>e.value='');$('pasteMsg').textContent='Forecast cleared.';update()};
+  $('csvM').onclick=()=>dl('monthly-forecast.csv',COLS.map(c=>c[0]+(c[1]?` (${c[1]})`:'')),last.rows.map(r=>[new Date(r.date).toISOString().slice(0,10),r.B,r.C,r.D,r.E,r.F,r.G,r.H,r.I,r.J,r.K,r.L,r.M]));
+  $('csvA').onclick=()=>dl('annual-summary.csv',['Year','Avg oil rate (bbl/d)','Avg gas rate (MMscf/d)','Days','Oil (bbl)','Gas (MMscf)'],last.yr.map(r=>[r.Y,r.T,r.U,r.V,r.W,r.X]));
+  $('reset').onclick=()=>{$('pasteMsg').textContent='';init()};init();
 }
