@@ -5,6 +5,10 @@
 <button id="reset">Reset to workbook values</button></header>
 <main>
 <section><h2>Inputs</h2><div id="inputs" class="grid"></div>
+<div class="paste"><div class="row"><button id="pasteBtn">Paste oil forecast from clipboard</button>
+<label class="inl">First pasted value goes to month # <input id="pasteAt" type="number" min="1" max="216" value="1"></label>
+<button id="clearRates" class="sec">Clear forecast</button><button id="csvM" class="sec">Export monthly CSV</button><button id="csvA" class="sec">Export annual CSV</button></div>
+<textarea id="pasteBox" rows="2" placeholder="Or click here and paste a column of oil rates (bbl/d) copied from Excel or Google Sheets"></textarea><p id="pasteMsg" class="note"></p></div>
 <p class="note">Oil/condensate rates (bbl/d) and extra CAPEX (K$) are edited directly in the monthly table below.</p></section>
 <section><h2>Results</h2><div id="kpis" class="grid kpis"></div></section>
 <section><h2>Plotted Forecast</h2><div class="chart" id="c1"></div></section>
